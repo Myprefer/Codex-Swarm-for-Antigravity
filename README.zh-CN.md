@@ -2,7 +2,7 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-在 Google Antigravity 中直接编排多个活的 OpenAI Codex Worker（插件名：`codex-swarm`）。
+在 Google Antigravity 中直接编排多个 OpenAI Codex Worker（插件名：`codex-swarm`）。
 
 ## 功能
 

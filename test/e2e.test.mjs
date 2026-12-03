@@ -82,20 +82,40 @@ try {
     model: fastModel,
     effort: 'low',
     sandbox: 'read-only',
-    brief: 'Reply with exactly: E2E_OK @coordinator',
+    brief: 'Remember this exact secret token: MANGO-7391. Reply with exactly: STORED @coordinator',
   });
   assert.equal(added.codex_source, 'vscode');
   assert.equal(added.visible_in_codex_ui, true);
-  console.log(`[e2e] Spawned live worker thread: ${added.codex_thread_id} (${added.codex_thread_name})`);
+  console.log(`[e2e] Turn 1 started on thread: ${added.codex_thread_id} (${added.codex_thread_name})`);
 
-  const waited = await callTool('codex_swarm_wait', {
+  const waited1 = await callTool('codex_swarm_wait', {
     swarm_id: swarmId,
     wait_for: 'all_idle',
-    since_seq: added.brief_seq,
     timeout_seconds: 45,
   });
-  assert.ok(waited.new_messages.some((m) => m.agent === 'alpha'));
-  console.log(`[e2e] Worker replied: ${waited.new_messages[0].text}`);
+  assert.ok(waited1.new_messages.some((m) => m.agent === 'alpha'));
+  console.log(`[e2e] Turn 1 reply: ${waited1.new_messages[0].text}`);
+
+  // Turn 2 on the EXACT SAME Codex thread — verify continuous multi-turn memory!
+  const posted2 = await callTool('codex_swarm_post', {
+    swarm_id: swarmId,
+    text: '@alpha What was the exact secret token I asked you to remember in the previous turn? Reply with ONLY that token and @coordinator.',
+  });
+  assert.equal(posted2.dispatched[0]?.worker, 'alpha');
+  assert.equal(posted2.dispatched[0]?.action, 'started');
+
+  const waited2 = await callTool('codex_swarm_wait', {
+    swarm_id: swarmId,
+    wait_for: 'all_idle',
+    timeout_seconds: 45,
+  });
+  const reply2 = waited2.new_messages.find((m) => m.agent === 'alpha')?.text || '';
+  console.log(`[e2e] Turn 2 reply (same session): ${reply2}`);
+  assert.ok(reply2.includes('MANGO-7391'), `Expected Turn 2 to recall MANGO-7391 from same thread, got: ${reply2}`);
+
+  const statusAfter = await callTool('codex_swarm_status', { swarm_id: swarmId });
+  const alphaStatus = statusAfter.members.find((m) => m.name === 'alpha');
+  assert.equal(alphaStatus.codex_thread_id, added.codex_thread_id, 'Thread ID must remain identical across turns');
 
   // Verify the worker thread appears in Codex's default interactive thread/list
   const threadsRes = await callTool('codex_swarm_threads', { limit: 20 });
@@ -106,10 +126,10 @@ try {
   // Verify clean-room Board sidecar endpoints
   const snap = await fetch(`http://127.0.0.1:${boardPort}/api/swarm`).then((r) => r.json());
   assert.equal(snap.title, 'E2E Verification');
-  assert.ok(snap.messages.length >= 2);
-  assert.ok(snap.edges.some((e) => e.from === 'coordinator' && e.to === 'alpha'));
-  assert.ok(snap.edges.some((e) => e.from === 'alpha' && e.to === 'coordinator'));
-  console.log('[e2e] Clean-room Board sidecar verified OK');
+  assert.ok(snap.messages.length >= 4, 'Expected >= 4 board messages across 2 turns');
+  assert.ok(snap.edges.some((e) => e.from === 'coordinator' && e.to === 'alpha' && e.count >= 2));
+  assert.ok(snap.edges.some((e) => e.from === 'alpha' && e.to === 'coordinator' && e.count >= 2));
+  console.log('[e2e] Clean-room Board sidecar verified OK (2-turn multi-turn conversation)');
 
   console.log('[e2e] ALL LIVE E2E CHECKS PASSED!');
 } finally {

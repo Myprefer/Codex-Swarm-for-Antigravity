@@ -607,6 +607,11 @@ export class CodexSwarmOrchestrator extends EventEmitter {
         ? trimmedBrief
         : `@${workerName} ${trimmedBrief}`;
       briefPost = this.store.appendPost(sid, 'coordinator', boardText);
+      const rPre = this.store.getRoster(sid);
+      if (rPre?.members?.coordinator) {
+        rPre.members.coordinator.last_read_seq = Math.max(rPre.members.coordinator.last_read_seq || 0, briefPost.seq);
+        this.store.saveRoster(sid, rPre);
+      }
       this.swarmHops.set(sid, 0);
       this.emit('boardUpdated', { swarmId: sid, post: briefPost });
 
@@ -619,7 +624,7 @@ export class CodexSwarmOrchestrator extends EventEmitter {
 
       const r2 = this.store.getRoster(sid);
       if (r2?.members?.[workerName]) {
-        r2.members[workerName].last_read_seq = briefPost.seq;
+        r2.members[workerName].last_read_seq = Math.max(r2.members[workerName].last_read_seq || 0, briefPost.seq);
         this.store.saveRoster(sid, r2);
       }
     } else {
@@ -722,7 +727,7 @@ export class CodexSwarmOrchestrator extends EventEmitter {
       return { action: 'started', turn_id: turnId };
     } catch (err) {
       // If the thread was unloaded from daemon memory, resume it once and retry!
-      if (/not loaded|not found|thread.*closed/i.test(String(err?.message || ''))) {
+      if (/not loaded|unloaded|not found|not active|not open|thread.*closed/i.test(String(err?.message || ''))) {
         await this.codex.resumeThread({ threadId, cwd: member.cwd });
         const res = await this.codex.startTurn({
           threadId,
@@ -737,6 +742,8 @@ export class CodexSwarmOrchestrator extends EventEmitter {
           r2.members[workerName].active_turn_id = turnId;
           this.store.saveRoster(swarmId, r2);
         }
+        const buf = this.turnBuffers.get(threadId);
+        if (buf) buf.turnId = turnId;
         return { action: 'resumed_and_started', turn_id: turnId };
       }
       this.turnBuffers.delete(threadId);
@@ -838,13 +845,21 @@ export class CodexSwarmOrchestrator extends EventEmitter {
   }) {
     const sid = this._requireSwarmId(swarmId);
     const timeoutMs = Math.max(1, Math.min(300, Number(timeoutSeconds) || 90)) * 1000;
-    const initialBoard = this.store.readBoard(sid);
+    const initialRoster = this.store.getRoster(sid);
     const baselineSeq =
       sinceSeq != null
         ? Number(sinceSeq)
-        : initialBoard.length
-          ? initialBoard[initialBoard.length - 1].seq
-          : 0;
+        : Number(initialRoster?.members?.coordinator?.last_read_seq) || 0;
+
+    const advanceCoordinatorCursor = (newPosts) => {
+      if (!newPosts?.length) return;
+      const maxSeq = newPosts[newPosts.length - 1].seq;
+      const r = this.store.getRoster(sid);
+      if (r?.members?.coordinator && maxSeq > (r.members.coordinator.last_read_seq || 0)) {
+        r.members.coordinator.last_read_seq = maxSeq;
+        this.store.saveRoster(sid, r);
+      }
+    };
 
     const checkSatisfied = () => {
       const roster = this.store.getRoster(sid);
@@ -876,6 +891,7 @@ export class CodexSwarmOrchestrator extends EventEmitter {
 
     const immediate = checkSatisfied();
     if (immediate.done) {
+      advanceCoordinatorCursor(immediate.newPosts);
       return {
         swarm_id: sid,
         reason: immediate.reason,
@@ -892,6 +908,7 @@ export class CodexSwarmOrchestrator extends EventEmitter {
         clearTimeout(timer);
         this.off('boardUpdated', onEvent);
         this.off('workerStateChanged', onEvent);
+        advanceCoordinatorCursor(newPosts);
         resolve({
           swarm_id: sid,
           reason,
@@ -921,9 +938,19 @@ export class CodexSwarmOrchestrator extends EventEmitter {
     const sid = this._requireSwarmId(swarmId);
     const workerName = normalizeWorkerName(name);
     const post = this.store.appendPost(sid, 'coordinator', `@${workerName} ${message}`);
+    const rPre = this.store.getRoster(sid);
+    if (rPre?.members?.coordinator) {
+      rPre.members.coordinator.last_read_seq = Math.max(rPre.members.coordinator.last_read_seq || 0, post.seq);
+      this.store.saveRoster(sid, rPre);
+    }
     this.swarmHops.set(sid, 0);
     this.emit('boardUpdated', { swarmId: sid, post });
     const res = await this._dispatchPromptToWorker(sid, workerName, message, { steerIfBusy: true });
+    const rPost = this.store.getRoster(sid);
+    if (rPost?.members?.[workerName]) {
+      rPost.members[workerName].last_read_seq = Math.max(rPost.members[workerName].last_read_seq || 0, post.seq);
+      this.store.saveRoster(sid, rPost);
+    }
     return { swarm_id: sid, worker: workerName, post_seq: post.seq, ...res };
   }
 

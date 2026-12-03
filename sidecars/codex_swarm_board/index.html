@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Swarm</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="empty-state" class="empty hidden">
+    <div class="empty-card">
+      <svg class="empty-icon" viewBox="0 0 128 128" width="52" height="52" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round">
+          <polygon points="64,14 96,32 96,68 64,86 32,68 32,32"/>
+          <polygon points="40,56 64,70 64,98 40,112 16,98 16,70" opacity="0.6"/>
+          <polygon points="88,56 112,70 112,98 88,112 64,98 64,70" opacity="0.6"/>
+        </g>
+        <circle cx="64" cy="50" r="6" fill="currentColor"/>
+        <circle cx="40" cy="84" r="5" fill="currentColor"/>
+        <circle cx="88" cy="84" r="5" fill="currentColor"/>
+      </svg>
+      <h2 class="empty-title">No Codex Swarm yet</h2>
+      <p class="empty-body">
+        Ask Antigravity to start a Codex Swarm (e.g. <code>codex_swarm_create</code> + <code>codex_swarm_add</code>).
+        Worker threads run on the shared Codex daemon and appear live both here and in Codex Desktop App / VS Code.
+      </p>
+      <p class="empty-hint"><span class="dot live"></span>Watching for a Codex swarm…</p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <header class="header">
+      <div class="header-top">
+        <div class="title-wrap">
+          <h1 id="swarm-title" class="swarm-title">Codex Swarm</h1>
+          <select id="swarm-switcher" class="swarm-switcher hidden" aria-label="Switch swarm"></select>
+        </div>
+        <span class="live-badge" title="Live polling active">
+          <span class="dot live"></span>Live
+        </span>
+      </div>
+      <div id="swarm-meta" class="swarm-meta"></div>
+      <div id="attention-strip" class="attention-strip hidden"></div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="board" role="tab" aria-selected="true">
+          Board <span id="count-board" class="tab-count">0</span>
+        </button>
+        <button class="tab" data-tab="members" role="tab" aria-selected="false">
+          Members <span id="count-members" class="tab-count">0</span>
+        </button>
+        <button class="tab" data-tab="graph" role="tab" aria-selected="false">
+          Graph
+        </button>
+        <button class="tab" data-tab="raw" role="tab" aria-selected="false">
+          Raw
+        </button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <!-- Board Tab -->
+      <section id="panel-board" class="panel">
+        <div class="toolbar">
+          <input id="search-input" class="search-input" type="search" placeholder="Search messages or @mentions…" aria-label="Search messages">
+          <label class="toggle-chip">
+            <input id="follow-toggle" type="checkbox" checked> Follow
+          </label>
+        </div>
+        <div id="agent-chips" class="chip-bar"></div>
+        <div id="feed" class="feed"></div>
+        <button id="jump-latest" class="jump-latest hidden" type="button">↓ Latest</button>
+      </section>
+
+      <!-- Members Tab -->
+      <section id="panel-members" class="panel hidden">
+        <div class="toolbar">
+          <span class="toolbar-hint">All Codex workers run with <code>source: vscode</code> on the shared daemon.</span>
+          <label id="killed-toggle-wrap" class="toggle-chip hidden">
+            <input id="show-killed" type="checkbox"> <span id="killed-label">Show killed</span>
+          </label>
+        </div>
+        <div id="members-list" class="members-list"></div>
+      </section>
+
+      <!-- Graph Tab -->
+      <section id="panel-graph" class="panel hidden">
+        <div class="toolbar graph-toolbar">
+          <label class="toggle-chip"><input id="graph-hide-inactive" type="checkbox"> Hide inactive</label>
+          <label class="toggle-chip"><input id="graph-expand-all" type="checkbox"> Expand @all</label>
+          <span class="spacer"></span>
+          <div class="replay-controls">
+            <button id="replay-prev" class="btn-icon" type="button" title="Previous message">◀</button>
+            <button id="replay-play" class="btn-sm" type="button">Play</button>
+            <button id="replay-next" class="btn-icon" type="button" title="Next message">▶</button>
+            <button id="replay-live" class="btn-sm active" type="button">Live</button>
+          </div>
+        </div>
+        <div class="replay-bar">
+          <input id="replay-slider" type="range" min="0" max="0" value="0" aria-label="Replay timeline">
+          <span id="replay-caption" class="replay-caption">Live</span>
+        </div>
+        <div class="graph-stage">
+          <svg id="graph-svg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="graph-post-preview" class="graph-preview hidden"></div>
+      </section>
+
+      <!-- Raw Tab -->
+      <section id="panel-raw" class="panel hidden">
+        <div class="toolbar">
+          <div class="seg-group">
+            <button class="seg active" data-raw="members" type="button">members.json</button>
+            <button class="seg" data-raw="board" type="button">board.jsonl</button>
+          </div>
+          <span class="spacer"></span>
+          <button id="raw-copy" class="btn-sm" type="button">Copy</button>
+        </div>
+        <pre id="raw-content" class="raw-pre"></pre>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

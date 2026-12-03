@@ -1,0 +1,27 @@
+{
+  "name": "codex-swarm-for-antigravity",
+  "version": "0.1.0",
+  "description": "Orchestrate multiple live OpenAI Codex workers from Google Antigravity via the shared Codex app-server daemon so every session stays visible in Codex Desktop App and VS Code.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "antigravity",
+    "codex",
+    "swarm",
+    "multi-agent",
+    "mcp",
+    "openai-codex",
+    "google-antigravity",
+    "sidecar"
+  ],
+  "scripts": {
+    "test": "node --test test/unit.test.mjs",
+    "test:e2e": "node test/e2e.test.mjs",
+    "install-plugin": "node scripts/install.mjs",
+    "uninstall-plugin": "node scripts/install.mjs --uninstall",
+    "board": "node sidecars/codex_swarm_board/main.mjs"
+  }
+}

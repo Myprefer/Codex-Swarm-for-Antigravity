@@ -3,6 +3,15 @@
   "displayName": "Codex Swarm",
   "description": "Orchestrate multiple live OpenAI Codex workers via the shared Codex app-server daemon so every session stays visible in Codex Desktop App and VS Code, paired with a live Swarm Board side pane.",
   "version": "0.1.0",
+  "author": {
+    "name": "Myprefer",
+    "url": "https://github.com/Myprefer"
+  },
+  "homepage": "https://github.com/Myprefer/Codex-Swarm-for-Antigravity",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Myprefer/Codex-Swarm-for-Antigravity"
+  },
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Use codex-swarm to start backend and reviewer Codex workers in this project",

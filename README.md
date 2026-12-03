@@ -26,8 +26,8 @@ Orchestrate multiple live OpenAI Codex workers directly from Google Antigravity 
 Automatically installs the plugin to `~/.gemini/config/plugins/codex-swarm` and pins your local Node binary path for GUI compatibility (`nvm` / `fnm` / `Homebrew`):
 
 ```bash
-git clone https://github.com/<your-org>/codex-swarm-for-antigravity.git
-cd codex-swarm-for-antigravity
+git clone https://github.com/Myprefer/Codex-Swarm-for-Antigravity.git
+cd Codex-Swarm-for-Antigravity
 npm run install-plugin
 ```
 
@@ -40,7 +40,7 @@ npm run uninstall-plugin
 ### Direct Clone (when `node` is on system `PATH`)
 
 ```bash
-git clone https://github.com/<your-org>/codex-swarm-for-antigravity.git \
+git clone https://github.com/Myprefer/Codex-Swarm-for-Antigravity.git \
   ~/.gemini/config/plugins/codex-swarm
 ```
 

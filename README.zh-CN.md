@@ -26,8 +26,8 @@
 自动将插件安装到 `~/.gemini/config/plugins/codex-swarm`，并写入本机 `node` 绝对路径，避免桌面端未加载 `nvm` / `fnm` / `Homebrew` 环境变量时无法启动：
 
 ```bash
-git clone https://github.com/<your-org>/codex-swarm-for-antigravity.git
-cd codex-swarm-for-antigravity
+git clone https://github.com/Myprefer/Codex-Swarm-for-Antigravity.git
+cd Codex-Swarm-for-Antigravity
 npm run install-plugin
 ```
 
@@ -40,7 +40,7 @@ npm run uninstall-plugin
 ### 直接克隆（当系统全局 `PATH` 已包含 `node` 时）
 
 ```bash
-git clone https://github.com/<your-org>/codex-swarm-for-antigravity.git \
+git clone https://github.com/Myprefer/Codex-Swarm-for-Antigravity.git \
   ~/.gemini/config/plugins/codex-swarm
 ```
 

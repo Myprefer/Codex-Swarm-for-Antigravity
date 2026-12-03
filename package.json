@@ -3,7 +3,16 @@
   "version": "0.1.0",
   "description": "Orchestrate multiple live OpenAI Codex workers from Google Antigravity via the shared Codex app-server daemon so every session stays visible in Codex Desktop App and VS Code.",
   "type": "module",
+  "author": "Myprefer <https://github.com/Myprefer>",
   "license": "MIT",
+  "homepage": "https://github.com/Myprefer/Codex-Swarm-for-Antigravity#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Myprefer/Codex-Swarm-for-Antigravity.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Myprefer/Codex-Swarm-for-Antigravity/issues"
+  },
   "engines": {
     "node": ">=18.0.0"
   },

@@ -362,8 +362,9 @@ test('Default single-session mode defaults to "codex" and auto-resolves follow-u
     assert.equal(w.name, 'codex');
 
     const startCall = fakeCodex.calls.find((c) => c.method === 'thread/start');
-    assert.ok(startCall.opts.developerInstructions.includes('persistent Codex session'));
-    assert.ok(!startCall.opts.developerInstructions.includes('Active swarm members'));
+    assert.equal(startCall.opts.developerInstructions, null);
+    const firstTurn = fakeCodex.calls.find((c) => c.method === 'turn/start');
+    assert.equal(firstTurn.opts.text, 'Check build status');
 
     // Complete Turn 1
     fakeCodex.emit('notification', {

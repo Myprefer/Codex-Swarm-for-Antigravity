@@ -20,8 +20,7 @@ orchestrator.on('internalError', (err) => {
 const TOOLS = [
   {
     name: 'codex_swarm_models',
-    description:
-      'List all Codex models currently available on the local shared Codex daemon (e.g. gpt-6.2-sol, gpt-6.2-astra, gpt-6-luna) along with supported reasoning effort levels.',
+    description: 'List available Codex models and supported reasoning effort levels.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -29,8 +28,7 @@ const TOOLS = [
   },
   {
     name: 'codex_swarm_threads',
-    description:
-      'List recent interactive Codex threads visible in Codex Desktop App / VS Code on the shared daemon. Useful if you want to adopt or fork an existing Codex session into a swarm.',
+    description: 'List recent Codex threads so you can inspect, adopt, or fork an existing session.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -41,19 +39,18 @@ const TOOLS = [
   },
   {
     name: 'codex_swarm_create',
-    description:
-      'Create a new Codex Swarm backed by the shared Codex daemon and a Swarm Board data directory. Call this before adding Codex workers.',
+    description: 'Create a new Codex Swarm workspace bound to a project directory. Call this once before adding a Codex session.',
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string', description: 'Short human-readable title for the swarm.' },
+        title: { type: 'string', description: 'Short descriptive title.' },
         cwd: {
           type: 'string',
-          description: 'Absolute path of the target project workspace. Codex App / VS Code groups sessions by this directory.',
+          description: 'Absolute path of the target project directory.',
         },
         conversation_id: {
           type: 'string',
-          description: 'Optional Antigravity coordinator conversation ID so the Codex Swarm Board side pane auto-binds to this conversation.',
+          description: 'Optional coordinator conversation ID to bind the Swarm Board side pane.',
         },
       },
       required: ['title', 'cwd'],
@@ -61,7 +58,7 @@ const TOOLS = [
   },
   {
     name: 'codex_swarm_list',
-    description: 'List all local Codex Swarms with their IDs, titles, working directories, and active worker counts.',
+    description: 'List existing Codex Swarms with their IDs, titles, working directories, and active worker counts.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -70,27 +67,27 @@ const TOOLS = [
   {
     name: 'codex_swarm_add',
     description:
-      'Add a Codex worker on the shared Codex daemon (never `codex exec`). Every worker gets `source: "vscode"`, a `[Swarm] <name>` thread title, and appears live in Codex Desktop App & VS Code. DEFAULT: use a single persistent worker (name defaults to "codex") and continue multi-turn conversation on it via codex_swarm_steer / codex_swarm_post; only spawn multiple workers when the user explicitly requests multi-subagent / parallel workers.',
+      'Start a Codex session in the swarm (or adopt/fork an existing Codex thread) and send its initial prompt. Defaults to a single persistent worker ("codex"); only add multiple workers when the user explicitly requests multi-subagent or parallel execution.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to the latest active swarm).' },
         name: {
           type: 'string',
-          description: 'Worker roster name: lowercase [a-z0-9_-], starting with a-z or 0-9, max 24 chars (defaults to "codex" for single-session mode; e.g. backend/reviewer for explicit multi-subagent mode).',
+          description: 'Worker name: lowercase [a-z0-9_-], max 24 chars (defaults to "codex").',
         },
         brief: {
           type: 'string',
-          description: 'Initial assignment posted to the shared board as `@<name> ...` and immediately dispatched as the first turn (which materializes the thread in Codex App / VS Code).',
+          description: 'Initial prompt dispatched as the first turn.',
         },
         model: {
           type: 'string',
-          description: 'Optional Codex model ID from codex_swarm_models (omit to use Codex default).',
+          description: 'Optional Codex model ID from codex_swarm_models.',
         },
         effort: {
           type: 'string',
           enum: ['low', 'medium', 'high', 'xhigh'],
-          description: 'Optional reasoning effort level for this worker.',
+          description: 'Optional reasoning effort level.',
         },
         cwd: {
           type: 'string',
@@ -100,7 +97,7 @@ const TOOLS = [
           type: 'string',
           enum: ['inherit', 'worktree'],
           description:
-            '"inherit" (default): work directly in the project cwd (shows under the exact same workspace folder in VS Code / Codex App). "worktree": isolate in a dedicated git worktree branch for conflict-free parallel edits.',
+            '"inherit" (default): work directly in cwd. "worktree": isolate in a dedicated git worktree branch for parallel edits.',
         },
         sandbox: {
           type: 'string',
@@ -110,7 +107,7 @@ const TOOLS = [
         approval_policy: {
           type: 'string',
           enum: ['never', 'on-request', 'untrusted'],
-          description: 'Approval policy (default: "never" for unattended runs; use "on-request" to approve in Codex App / VS Code).',
+          description: 'Approval policy (default: "never"; use "on-request" to require user approval).',
         },
         approvals_reviewer: {
           type: 'string',
@@ -119,15 +116,15 @@ const TOOLS = [
         },
         adopt_thread_id: {
           type: 'string',
-          description: 'Optional existing Codex thread UUID to adopt into this swarm instead of creating a new thread.',
+          description: 'Optional existing Codex thread UUID to adopt instead of starting a new thread.',
         },
         fork_from_worker: {
           type: 'string',
-          description: 'Optional existing worker name in this swarm whose Codex thread to fork.',
+          description: 'Optional existing worker name in this swarm whose thread to fork.',
         },
         fork_thread_id: {
           type: 'string',
-          description: 'Optional Codex thread UUID to fork into this new worker.',
+          description: 'Optional Codex thread UUID to fork.',
         },
       },
       required: ['brief'],
@@ -136,15 +133,15 @@ const TOOLS = [
   {
     name: 'codex_swarm_post',
     description:
-      'Post a message to the shared swarm board as coordinator to continue multi-turn dialogue on the same persistent Codex thread(s). Any @worker or @all mention automatically wakes (or steers, if busy) the mentioned worker(s) while preserving full prior context.',
+      'Post a message to the shared board to continue multi-turn dialogue. Any @worker or @all mention wakes (or steers, if busy) the mentioned worker(s) on their existing Codex thread.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to latest active swarm).' },
-        text: { type: 'string', description: 'Message content. Include @<worker> (e.g. @codex) or @all to trigger Codex workers.' },
+        text: { type: 'string', description: 'Message content. Include @<worker> (e.g. @codex) or @all to wake workers.' },
         steer_if_busy: {
           type: 'boolean',
-          description: 'If a mentioned worker is mid-turn, inject via turn/steer (true, default) or queue until turn finishes (false).',
+          description: 'If a mentioned worker is mid-turn, steer it immediately (true, default) or queue for the next turn (false).',
         },
       },
       required: ['text'],
@@ -165,7 +162,7 @@ const TOOLS = [
   {
     name: 'codex_swarm_wait',
     description:
-      'Block cleanly until Codex workers post new updates, @mention coordinator, or all become idle (or until timeout). Use this instead of polling status in a loop.',
+      'Wait until Codex worker(s) post a reply or finish their active turn (or timeout). Use this instead of polling status.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -174,9 +171,9 @@ const TOOLS = [
           type: 'string',
           enum: ['any_post', 'mentions', 'all_idle'],
           description:
-            '"any_post" (default): wake on any worker post; "mentions": wake when a worker @mentions coordinator/all (or all go idle); "all_idle": wait until every worker finishes its active turn.',
+            '"any_post" (default): return on any new worker reply; "mentions": return when @coordinator/@all is mentioned or all go idle; "all_idle": wait until every worker finishes.',
         },
-        since_seq: { type: 'integer', description: 'Baseline sequence number (defaults to current board head).' },
+        since_seq: { type: 'integer', description: 'Baseline sequence number (defaults to coordinator last_read_seq).' },
         timeout_seconds: { type: 'integer', description: 'Max wait time in seconds (1-300, default 90).' },
       },
     },

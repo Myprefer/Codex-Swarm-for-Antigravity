@@ -126,25 +126,14 @@ function buildWorkerDeveloperInstructions({ workerName, swarmTitle, rosterNames,
   const otherWorkers = rosterNames.filter((n) => n !== workerName && n !== 'coordinator');
   const branchNote = branch ? `You are working in an isolated git worktree on branch \`${branch}\`.` : '';
   if (otherWorkers.length === 0) {
-    return [
-      `You are a persistent Codex session ("${workerName}") collaborating continuously with @coordinator on "${swarmTitle}".`,
-      `Working directory: ${cwd}. ${branchNote}`.trim(),
-      `Collaboration rules:`,
-      `- Preserve context across turns in this session and provide concise, high-signal replies.`,
-      `- Include concrete results: files edited, commands/tests run, git branch/commit if applicable, and any blockers.`,
-      `- Address @coordinator when reporting results or asking follow-up questions.`,
-    ].join('\n');
+    // Keep single-session mode clean with no synthetic swarm prompt boilerplate.
+    return branchNote || null;
   }
   const membersList = ['@coordinator', ...otherWorkers.map((n) => `@${n}`)].join(', ');
   return [
-    `You are subagent worker "${workerName}" in a collaborative multi-agent Codex Swarm titled "${swarmTitle}".`,
+    `You are "${workerName}" working in "${swarmTitle}" alongside: ${membersList}.`,
     `Working directory: ${cwd}. ${branchNote}`.trim(),
-    `Active swarm members: ${membersList}.`,
-    `Collaboration rules:`,
-    `- When you finish a turn, write a concise, high-signal update for the shared swarm board.`,
-    `- Start or end your final message with @coordinator (or @<teammate> if explicitly handing off to another worker) so the swarm knows who should act next.`,
-    `- Include concrete results: files edited, commands/tests run, git branch/commit if applicable, and any blockers.`,
-    `- Do not mention other workers unless you actually want them woken up to take action.`,
+    `Include concrete results (files changed, commands/tests run, blockers). Mention @<worker> only when explicitly handing off to that teammate; otherwise report back to @coordinator.`,
   ].join('\n');
 }
 
@@ -680,13 +669,21 @@ export class CodexSwarmOrchestrator extends EventEmitter {
   }
 
   _formatBoardPrompt(swarmId, workerName, unreadPosts) {
+    const roster = this.store.getRoster(swarmId);
+    const activeWorkers = Object.entries(roster?.members || {}).filter(
+      ([n, m]) => n !== 'coordinator' && m && !m.killed
+    );
+    const allFromCoordinator = unreadPosts.every((p) => p.agent === 'coordinator');
+    if (activeWorkers.length <= 1 && allFromCoordinator) {
+      // Single-session mode: forward the prompt cleanly without board-wrapper noise.
+      const mentionPrefix = new RegExp(`^@${workerName}\\s+`, 'i');
+      return unreadPosts.map((p) => String(p.text || '').replace(mentionPrefix, '').trim()).join('\n\n');
+    }
     const lines = unreadPosts.map((p) => `[#${p.seq}] @${p.agent}: ${p.text}`);
     return [
-      `New message(s) on the Swarm Board for @${workerName}:`,
+      `New message(s) for @${workerName}:`,
       '',
       ...lines,
-      '',
-      `Respond with your work/results and address @coordinator (or a specific @teammate if handing off).`,
     ].join('\n');
   }
 

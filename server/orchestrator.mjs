@@ -123,12 +123,23 @@ export function describeCodexItem(item) {
 }
 
 function buildWorkerDeveloperInstructions({ workerName, swarmTitle, rosterNames, cwd, branch }) {
-  const teammates = rosterNames.filter((n) => n !== workerName).map((n) => `@${n}`).join(', ') || '@coordinator';
+  const otherWorkers = rosterNames.filter((n) => n !== workerName && n !== 'coordinator');
   const branchNote = branch ? `You are working in an isolated git worktree on branch \`${branch}\`.` : '';
+  if (otherWorkers.length === 0) {
+    return [
+      `You are a persistent Codex session ("${workerName}") collaborating continuously with @coordinator on "${swarmTitle}".`,
+      `Working directory: ${cwd}. ${branchNote}`.trim(),
+      `Collaboration rules:`,
+      `- Preserve context across turns in this session and provide concise, high-signal replies.`,
+      `- Include concrete results: files edited, commands/tests run, git branch/commit if applicable, and any blockers.`,
+      `- Address @coordinator when reporting results or asking follow-up questions.`,
+    ].join('\n');
+  }
+  const membersList = ['@coordinator', ...otherWorkers.map((n) => `@${n}`)].join(', ');
   return [
-    `You are worker "${workerName}" in a collaborative multi-agent Codex Swarm titled "${swarmTitle}".`,
+    `You are subagent worker "${workerName}" in a collaborative multi-agent Codex Swarm titled "${swarmTitle}".`,
     `Working directory: ${cwd}. ${branchNote}`.trim(),
-    `Active swarm members: @coordinator, ${teammates}.`,
+    `Active swarm members: ${membersList}.`,
     `Collaboration rules:`,
     `- When you finish a turn, write a concise, high-signal update for the shared swarm board.`,
     `- Start or end your final message with @coordinator (or @<teammate> if explicitly handing off to another worker) so the swarm knows who should act next.`,
@@ -483,9 +494,26 @@ export class CodexSwarmOrchestrator extends EventEmitter {
     return id;
   }
 
+  _resolveTargetWorkerName(swarmId, name = null) {
+    if (name && String(name).trim()) {
+      return normalizeWorkerName(name);
+    }
+    const roster = this.store.getRoster(swarmId);
+    const activeWorkers = Object.entries(roster?.members || {})
+      .filter(([n, m]) => n !== 'coordinator' && m && !m.killed)
+      .map(([n]) => n);
+    if (activeWorkers.length === 1) return activeWorkers[0];
+    if (activeWorkers.length === 0) {
+      throw new Error('No active Codex worker in this swarm. Call codex_swarm_add first.');
+    }
+    throw new Error(
+      `Multiple active workers exist (${activeWorkers.join(', ')}); please specify "name" explicitly.`
+    );
+  }
+
   async addWorker({
     swarmId = null,
-    name,
+    name = 'codex',
     brief,
     model = null,
     effort = null,
@@ -934,9 +962,9 @@ export class CodexSwarmOrchestrator extends EventEmitter {
     });
   }
 
-  async steerWorker({ swarmId = null, name, message }) {
+  async steerWorker({ swarmId = null, name = null, message }) {
     const sid = this._requireSwarmId(swarmId);
-    const workerName = normalizeWorkerName(name);
+    const workerName = this._resolveTargetWorkerName(sid, name);
     const post = this.store.appendPost(sid, 'coordinator', `@${workerName} ${message}`);
     const rPre = this.store.getRoster(sid);
     if (rPre?.members?.coordinator) {
@@ -954,9 +982,9 @@ export class CodexSwarmOrchestrator extends EventEmitter {
     return { swarm_id: sid, worker: workerName, post_seq: post.seq, ...res };
   }
 
-  async interruptWorker({ swarmId = null, name }) {
+  async interruptWorker({ swarmId = null, name = null }) {
     const sid = this._requireSwarmId(swarmId);
-    const workerName = normalizeWorkerName(name);
+    const workerName = this._resolveTargetWorkerName(sid, name);
     const roster = this.store.getRoster(sid);
     const member = roster?.members?.[workerName];
     if (!member) throw new Error(`Worker "${workerName}" not found.`);
@@ -967,9 +995,9 @@ export class CodexSwarmOrchestrator extends EventEmitter {
     return { swarm_id: sid, worker: workerName, interrupted: true, turn_id: member.active_turn_id };
   }
 
-  async changeWorkerModel({ swarmId = null, name, model, effort = null }) {
+  async changeWorkerModel({ swarmId = null, name = null, model, effort = null }) {
     const sid = this._requireSwarmId(swarmId);
-    const workerName = normalizeWorkerName(name);
+    const workerName = this._resolveTargetWorkerName(sid, name);
     const roster = this.store.getRoster(sid);
     const member = roster?.members?.[workerName];
     if (!member || member.killed) throw new Error(`Worker "${workerName}" is not active.`);

@@ -349,3 +349,45 @@ test('MCP server responds cleanly to initialize, ping, and tools/list', async ()
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---- Test 5: Default single-session mode (omitted worker name -> "codex" + auto-resolve) ----
+test('Default single-session mode defaults to "codex" and auto-resolves follow-up calls', async () => {
+  const dir = makeTempDir();
+  const fakeCodex = new FakeCodexClient();
+  const orch = new CodexSwarmOrchestrator({ dataRoot: dir, codexClient: fakeCodex });
+
+  try {
+    const sw = orch.createSwarm({ title: 'Single Session', cwd: '/tmp' });
+    const w = await orch.addWorker({ swarmId: sw.swarm_id, brief: 'Check build status' });
+    assert.equal(w.name, 'codex');
+
+    const startCall = fakeCodex.calls.find((c) => c.method === 'thread/start');
+    assert.ok(startCall.opts.developerInstructions.includes('persistent Codex session'));
+    assert.ok(!startCall.opts.developerInstructions.includes('Active swarm members'));
+
+    // Complete Turn 1
+    fakeCodex.emit('notification', {
+      method: 'turn/completed',
+      params: {
+        threadId: w.codex_thread_id,
+        turn: { id: 't-1', status: 'completed', items: [{ type: 'agentMessage', phase: 'final_answer', text: 'Build OK @coordinator' }] },
+      },
+    });
+
+    // Follow-up steer & model switch WITHOUT specifying `name` — auto-resolves sole active worker "codex"
+    const switched = await orch.changeWorkerModel({ swarmId: sw.swarm_id, model: 'gpt-6.2-sol', effort: 'high' });
+    assert.equal(switched.worker, 'codex');
+
+    const turn2 = await orch.steerWorker({ swarmId: sw.swarm_id, message: 'Now run unit tests' });
+    assert.equal(turn2.worker, 'codex');
+    assert.equal(turn2.action, 'started');
+
+    const startTurnCalls = fakeCodex.calls.filter((c) => c.method === 'turn/start');
+    assert.equal(startTurnCalls.length, 2);
+    assert.equal(startTurnCalls[0].opts.threadId, startTurnCalls[1].opts.threadId);
+    assert.equal(startTurnCalls[1].opts.model, 'gpt-6.2-sol');
+  } finally {
+    orch.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

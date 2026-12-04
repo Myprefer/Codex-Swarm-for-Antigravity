@@ -1,7 +1,7 @@
 {
   "name": "codex-swarm",
   "displayName": "Codex Swarm",
-  "description": "Orchestrate multiple live OpenAI Codex workers via the shared Codex app-server daemon so every session stays visible in Codex Desktop App and VS Code, paired with a live Swarm Board side pane.",
+  "description": "Run persistent OpenAI Codex sessions (single-session continuous multi-turn by default, plus opt-in multi-subagent swarms) via the shared Codex app-server daemon so every session stays live in Codex Desktop App, VS Code, and the Swarm Board side pane.",
   "version": "0.1.0",
   "author": {
     "name": "Myprefer",
@@ -14,8 +14,8 @@
   },
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Use codex-swarm to start backend and reviewer Codex workers in this project",
-    "List available Codex models and current Codex Swarm worker statuses",
-    "Adopt an existing Codex Desktop / VS Code session into a Codex Swarm"
+    "Use codex-swarm to work with a persistent Codex session on this project",
+    "List available Codex models and adopt an existing Codex Desktop / VS Code session",
+    "Use codex-swarm in multi-subagent mode to run backend and reviewer Codex workers in parallel"
   ]
 }

@@ -70,14 +70,14 @@ const TOOLS = [
   {
     name: 'codex_swarm_add',
     description:
-      'Add a Codex worker to the swarm on the shared Codex daemon (never `codex exec`). Every worker gets `source: "vscode"`, a `[Swarm] <name>` thread title, and appears live in Codex Desktop App & VS Code. Supports fresh threads, adopting an existing Codex thread, or forking a worker.',
+      'Add a Codex worker on the shared Codex daemon (never `codex exec`). Every worker gets `source: "vscode"`, a `[Swarm] <name>` thread title, and appears live in Codex Desktop App & VS Code. DEFAULT: use a single persistent worker (name defaults to "codex") and continue multi-turn conversation on it via codex_swarm_steer / codex_swarm_post; only spawn multiple workers when the user explicitly requests multi-subagent / parallel workers.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to the latest active swarm).' },
         name: {
           type: 'string',
-          description: 'Worker roster name: lowercase [a-z0-9_-], starting with a-z or 0-9, max 24 chars (e.g. backend, frontend, reviewer).',
+          description: 'Worker roster name: lowercase [a-z0-9_-], starting with a-z or 0-9, max 24 chars (defaults to "codex" for single-session mode; e.g. backend/reviewer for explicit multi-subagent mode).',
         },
         brief: {
           type: 'string',
@@ -110,7 +110,7 @@ const TOOLS = [
         approval_policy: {
           type: 'string',
           enum: ['never', 'on-request', 'untrusted'],
-          description: 'Approval policy (default: "never" for unattended swarm runs; use "on-request" to approve in Codex App / VS Code).',
+          description: 'Approval policy (default: "never" for unattended runs; use "on-request" to approve in Codex App / VS Code).',
         },
         approvals_reviewer: {
           type: 'string',
@@ -130,18 +130,18 @@ const TOOLS = [
           description: 'Optional Codex thread UUID to fork into this new worker.',
         },
       },
-      required: ['name', 'brief'],
+      required: ['brief'],
     },
   },
   {
     name: 'codex_swarm_post',
     description:
-      'Post a message to the shared swarm board as coordinator. Any @worker or @all mention automatically wakes (or steers, if busy) the mentioned Codex worker(s).',
+      'Post a message to the shared swarm board as coordinator to continue multi-turn dialogue on the same persistent Codex thread(s). Any @worker or @all mention automatically wakes (or steers, if busy) the mentioned worker(s) while preserving full prior context.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to latest active swarm).' },
-        text: { type: 'string', description: 'Message content. Include @<worker> or @all to trigger Codex workers.' },
+        text: { type: 'string', description: 'Message content. Include @<worker> (e.g. @codex) or @all to trigger Codex workers.' },
         steer_if_busy: {
           type: 'boolean',
           description: 'If a mentioned worker is mid-turn, inject via turn/steer (true, default) or queue until turn finishes (false).',
@@ -195,41 +195,40 @@ const TOOLS = [
   {
     name: 'codex_swarm_steer',
     description:
-      'Send a mid-turn steering instruction directly to a Codex worker via `turn/steer` (or start a new turn if it is idle), and log it on the shared board.',
+      'Continue multi-turn dialogue on the same persistent Codex thread (starts a new turn if idle, or injects mid-turn via `turn/steer` if busy) and logs it on the shared board. If only one worker is active, `name` can be omitted.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to latest active swarm).' },
-        name: { type: 'string', description: 'Target worker name.' },
-        message: { type: 'string', description: 'Steering instruction or follow-up message.' },
+        name: { type: 'string', description: 'Target worker name (optional when only one active worker exists).' },
+        message: { type: 'string', description: 'Follow-up message or mid-turn steering instruction.' },
       },
-      required: ['name', 'message'],
+      required: ['message'],
     },
   },
   {
     name: 'codex_swarm_interrupt',
-    description: 'Gracefully interrupt an active Codex worker turn via `turn/interrupt`.',
+    description: 'Gracefully interrupt an active Codex worker turn via `turn/interrupt`. If only one worker is active, `name` can be omitted.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to latest active swarm).' },
-        name: { type: 'string', description: 'Target worker name.' },
+        name: { type: 'string', description: 'Target worker name (optional when only one active worker exists).' },
       },
-      required: ['name'],
     },
   },
   {
     name: 'codex_swarm_model',
-    description: 'Switch a Codex worker to another model and/or reasoning effort for subsequent turns while keeping its thread context.',
+    description: 'Switch a Codex worker to another model and/or reasoning effort for subsequent turns while keeping its thread context. If only one worker is active, `name` can be omitted.',
     inputSchema: {
       type: 'object',
       properties: {
         swarm_id: { type: 'string', description: 'Swarm ID (defaults to latest active swarm).' },
-        name: { type: 'string', description: 'Target worker name.' },
+        name: { type: 'string', description: 'Target worker name (optional when only one active worker exists).' },
         model: { type: 'string', description: 'New Codex model ID.' },
         effort: { type: 'string', enum: ['low', 'medium', 'high', 'xhigh'], description: 'Optional new reasoning effort.' },
       },
-      required: ['name', 'model'],
+      required: ['model'],
     },
   },
   {
@@ -294,7 +293,7 @@ async function executeTool(name, args = {}) {
     case 'codex_swarm_add':
       return orchestrator.addWorker({
         swarmId: args.swarm_id || null,
-        name: args.name,
+        name: args.name || 'codex',
         brief: args.brief,
         model: args.model || null,
         effort: args.effort || null,

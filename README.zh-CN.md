@@ -6,8 +6,9 @@
 
 ## 功能
 
-- **Codex Desktop App / VS Code 实时可见与接管**：直连本机共享 `codex app-server` 守护进程（不使用 `codex exec`），所有 worker 会话均为 `source: "vscode"`，可在 Codex App / VS Code / TUI 实时查看流式进度并随时人工接管。
-- **多 Worker 协作编排**：支持创建 Swarm、新建 / 接入（`adopt`）/ 分叉（`fork`）Codex 会话、按角色指定不同模型与推理强度、`@worker` / `@all` 自动唤醒以及事件驱动等待。
+- **默认单 Session 连续对话，按需扩展多子 Agent**：默认复用同一个持久化 Codex 会话进行多轮连续对话（完整保留上下文）；仅当你明确要求使用多子 Agent / 并行协作时，才拉起多个命名 worker 并自动路由 `@worker` / `@all`。
+- **Codex Desktop App / VS Code 实时可见与接管**：直连本机共享 `codex app-server` 守护进程（不使用 `codex exec`），所有会话均为 `source: "vscode"`，可在 Codex App / VS Code / TUI 实时查看流式进度并随时人工接管。
+- **灵活会话管理**：支持新建、接入已有 Codex App / VS Code 会话（`adopt`）、分叉会话（`fork`），并可按角色指定不同模型与推理强度。
 - **执行中动态控制**：支持中途插话（`turn/steer`）、优雅中断（`turn/interrupt`）以及保留上下文动态切换模型。
 - **可选 Git Worktree 隔离**：支持共享项目目录（`inherit`）或按 worker 独立分支隔离（`worktree`）并发修改。
 - **内置侧栏实时看板**：提供 **Board**（消息流）、**Members**（实时活动状态与一键复制 Codex Thread ID）、**Graph**（`@mention` 关系图与回放）、**Raw** 四个视图。
